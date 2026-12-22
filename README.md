@@ -4,7 +4,7 @@
 
 **Tu propio ChatGPT, con todos los modelos de NaN, corriendo en tu equipo y montado en 2 minutos.**
 
-Version actual: **v1.0.1**. Cambios: [CHANGELOG.md](CHANGELOG.md).
+Version actual: **v1.1.0**. Cambios: [CHANGELOG.md](CHANGELOG.md).
 
 **Documentación**
 
@@ -52,11 +52,11 @@ propia API key. Tus chats y tus cuentas se quedan en tu máquina.
   secreto dentro).
 - **Modelos de NaN** disponibles desde el selector:
   `deepseek-v4-flash` (por defecto), `glm5.3-flash`, `qwen3.8-flash`, `mimo-v2.6-flash`,
-  `gemma4` y `qwen3.6` (chat / visión / razonamiento / herramientas / coding),
+  `hy4-flash`, `qwen4-35b-a3b` y `gemma4` (chat / visión / razonamiento / herramientas / coding),
   `whisper` (audio -> texto), `kokoro` (texto -> voz), `qwen3-embedding` (embeddings),
   `rerank` (reordenado del RAG), `qwen-image-2.1` (generación de imágenes) y
   `flux-2-klein` (edición de imágenes).
-  `glm5.3` solo con la membresía premium GLM 5.3 (ver [Modelos](#modelos-y-razonamiento)).
+  `qwen4-35b-a3b` y `gemma4` no gastan créditos (ver [Modelos](#modelos-y-razonamiento)).
 - **Capacidades**: chat con historial, **visión** (subir imágenes a los modelos
   multimodales), **búsqueda web** (incluye SearXNG autoalojado, sin API key: el modelo
   busca en internet y responde con fuentes), **voz** (lee las respuestas con `kokoro` de
@@ -122,8 +122,9 @@ docker run -d --name nan-open-webui -p 127.0.0.1:3000:8080 \
   -e IMAGES_OPENAI_API_KEY=$NAN_API_KEY -e IMAGES_EDIT_OPENAI_API_KEY=$NAN_API_KEY \
   -e WEBUI_SECRET_KEY=$(openssl rand -hex 32) \
   -e ENABLE_WEB_SEARCH=false \
+  -e "CORS_ALLOW_ORIGIN=http://localhost:3000;http://127.0.0.1:3000" \
   -v nan-open-webui-data:/app/backend/data \
-  ghcr.io/686f6c61/nan-open-webui:v1.0.1
+  ghcr.io/686f6c61/nan-open-webui:v1.1.0
 ```
 
 Imagen: `ghcr.io/686f6c61/nan-open-webui` (tags `vX.Y.Z` y `latest`, para `linux/amd64` y `linux/arm64`).
@@ -149,7 +150,7 @@ para un equipo o comunidad con este paquete:
    arrancar: hasta que exista, cualquiera que llegue a la URL podría crearla.
 2. **El registro viene cerrado** (`ENABLE_SIGNUP=false`): quien llegue a la URL solo
    ve el formulario de entrada. Las cuentas las das de alta tú en
-   *Administración > Usuarios*, botón «+».
+   *Ajustes > Usuarios*, botón «+».
 3. **Si prefieres que se registren solos**, pon `ENABLE_SIGNUP=true` en el `.env` y
    `docker compose up -d`. Con `DEFAULT_USER_ROLE=pending` (por defecto) cada registro
    queda en espera hasta que lo apruebes; con `user` entran directos.
@@ -159,9 +160,9 @@ para un equipo o comunidad con este paquete:
 
 > Importante: con una única `NAN_API_KEY` compartida, el consumo de **todos** los
 > usuarios (chat, imágenes, voz) sale de **tu** cuenta de NaN: cuota y facturación son
-> agregadas y no se puede atribuir por persona. Para una comunidad grande valora que
-> cada usuario ponga su propia key en *Ajustes > Conexiones* (el admin debe
-> permitirlo), quedando la tuya solo como conexión por defecto.
+> agregadas y NaN no puede atribuirlo por persona. *Ajustes > Analíticas* sí muestra los
+> tokens de cada usuario. Open WebUI 0.13.4 retiró las conexiones propias de cada usuario
+> en *Ajustes > Conexiones*, así que ya no se puede poner una key por persona desde la web.
 
 Para exponerlo en internet con HTTPS, backups y actualizaciones controladas, sigue
 **[PRODUCCION.md](PRODUCCION.md)**.
@@ -175,8 +176,8 @@ Para exponerlo en internet con HTTPS, backups y actualizaciones controladas, sig
 | `NAN_API_KEY` | **Si** | — | Tu API key de NaN |
 | `WEBUI_SECRET_KEY` | **Si** | (se genera) | Firma las sesiones de la web; sin ella las sesiones caducan al recrear el contenedor |
 | `SEARXNG_SECRET` | **Si** | (se genera) | Secreto local de SearXNG para la busqueda web |
-| `OPENWEBUI_IMAGE` | No | `ghcr.io/686f6c61/nan-open-webui:v1.0.1` | Imagen y tag a usar; sube el tag para actualizar |
-| `SEARXNG_IMAGE` | No | `searxng/searxng:2026.10.27-ef7bae9dd` | Imagen de SearXNG, fijada por tag de fecha |
+| `OPENWEBUI_IMAGE` | No | `ghcr.io/686f6c61/nan-open-webui:v1.1.0` | Imagen y tag a usar; sube el tag para actualizar |
+| `SEARXNG_IMAGE` | No | `searxng/searxng:2026.12.22-3d7dbb6a3` | Imagen de SearXNG, fijada por tag de fecha |
 | `WEBUI_BIND` | No | `127.0.0.1` | Interfaz donde se publica; `0.0.0.0` para red local |
 | `WEBUI_PORT` | No | `3000` | Puerto local de la interfaz |
 | `WEBUI_NAME` | No | `NaN Chat` | Nombre mostrado en la UI |
@@ -185,16 +186,16 @@ Para exponerlo en internet con HTTPS, backups y actualizaciones controladas, sig
 | `BYPASS_MODEL_ACCESS_CONTROL` | No | `false` | `false` respeta el control de modelos por grupo |
 | `ENABLE_PERSISTENT_CONFIG` | No | `true` | Ver [Configuracion persistente](#configuracion-persistente-importante) |
 | `WEBUI_URL` | No | — | URL pública (producción con dominio) |
-| `CORS_ALLOW_ORIGIN` | No | `*` | Orígenes CORS permitidos, `;` para separar |
+| `CORS_ALLOW_ORIGIN` | No | (automático) | Orígenes permitidos, separados por `;`. Con `WEBUI_BIND=127.0.0.1` se acota solo a `localhost`, `127.0.0.1` y `WEBUI_URL`. **Con `WEBUI_BIND=0.0.0.0` queda en `*`: ponle tu dirección** |
 | `OPENAI_API_BASE_URL` | No | `https://api.nan.builders/v1` | Endpoint OpenAI-compatible (Helmcode: `https://api.helmcode.com/v1`) |
 | `OPENAI_API_CONFIGS` | No | (en `.env.example`) | Modelos de chat visibles en el selector |
 | `DEFAULT_MODELS` | No | `deepseek-v4-flash` | Modelo elegido en los chats nuevos |
 | `DEFAULT_MODEL_PARAMS` | No | `{}` (tool calling nativo) | Parámetros por defecto de todos los modelos (`function_calling`, `reasoning_effort`...). Ver [Modelos y razonamiento](#modelos-y-razonamiento) |
-| `TASK_MODEL_EXTERNAL` | No | `deepseek-v4-flash` | Modelo de las tareas internas (títulos, etiquetas, sugerencias). Sin cuota: `gemma4` |
-| `MODEL_ORDER_LIST` | No | deepseek, glm5.3, mimo, qwen3.8, gemma4, qwen3.6 | Orden de los modelos en el selector (JSON) |
-| `ENABLE_CONTEXT_COMPACTION` | No | `true` | Resume el historial antiguo al pasar de 80.000 tokens (con `CONTEXT_COMPACTION_MODEL=deepseek-v4-flash`) |
+| `TASK_MODEL_EXTERNAL` | No | `qwen4-35b-a3b` | Modelo de las tareas internas (títulos, etiquetas, sugerencias). No gasta créditos |
+| `MODEL_ORDER_LIST` | No | deepseek, glm5.3, qwen3.8, mimo, hy4, qwen4, gemma4 | Orden de los modelos en el selector (JSON) |
+| `ENABLE_CONTEXT_COMPACTION` | No | `true` | Resume el historial antiguo al pasar de 80.000 tokens (con `CONTEXT_COMPACTION_MODEL=qwen4-35b-a3b`) |
 | `ENABLE_TOOL_PERMISSIONS` | No | `true` | «Acceso completo» / «Solicitar aprobación» para las herramientas en el chat |
-| `ENABLE_SUBAGENTS` | No | `true` | El modelo puede delegar en subagentes (`SUBAGENTS_*`: 20 a la vez, 30 iteraciones). Consumen llamadas extra a NaN |
+| `ENABLE_SUBAGENTS` | No | `true` | El modelo puede delegar en subagentes (`SUBAGENTS_*`: 4 a la vez, 30 iteraciones). NaN admite 7 peticiones simultáneas por key en el plan base |
 | `PDF_EXTRACT_IMAGES` | No | `true` | OCR de las páginas de PDF que son solo imagen |
 | `RAG_TEMPLATE` | No | la de NaN | Plantilla para responder con documentos; vacía = `branding/rag-template.txt` |
 | `NAN_LOGO` | No | `true` | Logo de la comunidad NaN en favicon y barra lateral. **Con más de 50 usuarios, `false`** (licencia de Open WebUI) |
@@ -217,7 +218,7 @@ Para exponerlo en internet con HTTPS, backups y actualizaciones controladas, sig
 | `IMAGES_OPENAI_PARAMS` | No | `{"size":IMAGE_SIZE}` | JSON extra para generación. Fija el tamaño (el modelo a veces pide 1536 px y Qwen lo rechaza); si lo cambias, incluye `size`. Ej.: `{"size":"1024x1024","seed":42}` |
 
 El registro viene cerrado: tras crear tu cuenta admin, das de alta a los demás desde
-*Administración > Usuarios*. Para abrirlo, `ENABLE_SIGNUP=true` y `docker compose up -d`.
+*Ajustes > Usuarios*. Para abrirlo, `ENABLE_SIGNUP=true` y `docker compose up -d`.
 
 ### Configuracion persistente (importante)
 
@@ -226,7 +227,7 @@ panel de administración manda sobre el `.env`** en los siguientes reinicios. Es
 afecta a cosas como la API key de las conexiones, los modelos visibles o el registro.
 
 - Para cambiar la API key después del primer arranque: hazlo en el panel
-  (*Admin > Settings > Connections*) y, para mantener el `.env` sincronizado,
+  (*Ajustes > Conexiones*) y, para mantener el `.env` sincronizado,
   también en `NAN_API_KEY` (así un despliegue desde cero queda idéntico).
 - Si prefieres que el `.env` sea siempre la fuente de verdad (útil en despliegues
   gestionados), pon `ENABLE_PERSISTENT_CONFIG=false`: los cambios hechos en el panel
@@ -236,23 +237,34 @@ afecta a cosas como la API key de las conexiones, los modelos visibles o el regi
 
 ## Modelos y razonamiento
 
-Catálogo de NaN (octubre de 2026, [nan.builders/docs/models](https://nan.builders/docs/models)).
-Todos los modelos de chat admiten herramientas, imágenes de entrada y streaming:
+Catálogo de NaN (diciembre de 2026, [nan.builders/docs/models](https://nan.builders/docs/models)).
+Todos los del selector admiten herramientas, imágenes de entrada y streaming:
 
-| Modelo | Para qué | Contexto | Razonamiento (`reasoning_effort`) |
-|---|---|---|---|
-| `deepseek-v4-flash` | El recomendado para empezar | 1M | `none` lo apaga; `minimal`..`max` |
-| `glm5.3-flash` | Multimodal, agentes | 1M | Siempre razona (`none` = `minimal`) |
-| `qwen3.8-flash` | Visión, agentes | 1M | Activo por defecto; `none` lo apaga |
-| `mimo-v2.6-flash` | Omnimodal (imagen y audio de entrada) | 1M | `none` lo apaga; `low`..`max` |
-| `gemma4`, `qwen3.6` | Generación anterior, más pequeños | 262K | `none`/`minimal` lo apagan; `low` 2K, `medium` 8K, `high` 16K, `xhigh`/`max` 32K tokens |
-| `glm5.3` | Coding y agentes de larga duración | 1M | Solo membresía premium GLM 5.3 |
+| Modelo | Para qué | Contexto | Créditos | Razonamiento (`reasoning_effort`) |
+|---|---|---|---|---|
+| `deepseek-v4-flash` | El recomendado para empezar | 1M | Sí | `none` lo apaga; `minimal`..`max` |
+| `glm5.3-flash` | Multimodal, agentes | 1M | Sí | Siempre razona (`none` = `minimal`) |
+| `qwen3.8-flash` | Visión, agentes | 1M | Sí | Activo por defecto; `none` lo apaga |
+| `mimo-v2.6-flash` | Omnimodal (imagen y audio de entrada) | 1M | Sí | `none` lo apaga; `low`..`max` |
+| `hy4-flash` | Visión, uso general | 1M | Sí | Activo por defecto; `none` lo apaga |
+| `qwen4-35b-a3b` | Agentes con herramientas sin gastar créditos | 262K | **No** (con suscripción) | Activo por defecto; `none` lo apaga |
+| `gemma4` | Tareas cortas y pruebas | 262K | **No** | `none`/`minimal` lo apagan; `low` 2K, `medium` 8K, `high` 16K, `xhigh`/`max` 32K tokens |
+
+**Créditos.** NaN factura con una bolsa común de créditos por periodo (14.000 con
+Inference y 40.000 con Premium). Al agotarse, los modelos que los gastan responden `402` y
+siguen funcionando `qwen4-35b-a3b` y `gemma4`. Los títulos, etiquetas, sugerencias y la
+compactación de contexto usan `qwen4-35b-a3b`, así que no gastan ni se paran.
+
+El selector trae solo la gama ligera que sirve NaN. Si quieres otro modelo de tu catálogo
+(por ejemplo `qwen3.6`, la generación anterior, tampoco gasta créditos), añádelo en
+*Ajustes > Conexiones* o en `OPENAI_API_CONFIGS`.
 
 Sin indicar nada, **todos los modelos razonan** antes de responder. Para ajustarlo:
 
-- **Por chat**: *Controles del chat > Parámetros avanzados > Reasoning Effort*.
-- **Por modelo**: en *Workspace > Models* puedes añadir un control "Thinking" con
-  opciones Low/Medium/High que fijan `reasoning_effort` (Open WebUI 0.12).
+- **Por chat**: botón *Controles del modelo* (junto al nombre del modelo) > *Controles >
+  Parámetros Avanzados > Esfuerzo del Razonamiento*.
+- **Por modelo**: en *Espacio de Trabajo > Modelos* puedes añadir un control de razonamiento
+  con las opciones que fijan `reasoning_effort`.
 - **Global**: `DEFAULT_MODEL_PARAMS={"reasoning_effort":"low"}`.
 
 Valores válidos: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`. Más
@@ -271,7 +283,7 @@ modelo, usa `DEFAULT_MODEL_PARAMS={"function_calling":"legacy"}`.
 Con una key compartida, todo el consumo sale de la misma cuenta de NaN. Hay dos vistas
 complementarias:
 
-**Por usuario y por modelo (Open WebUI).** *Panel de administración > Analíticas*
+**Por usuario y por modelo (Open WebUI).** *Ajustes > Analíticas*
 muestra mensajes y tokens de entrada y salida por usuario y por modelo, con gráfica
 diaria. Funciona porque los modelos traen activada la capacidad `usage`
 (`DEFAULT_MODEL_METADATA`), que hace que Open WebUI pida a NaN el recuento de tokens; sin
@@ -279,27 +291,27 @@ ella el panel marca 0 tokens. Solo cuenta lo que pasa por Open WebUI.
 
 ![Analíticas de consumo por modelo y usuario](assets/analiticas.jpg)
 
-**Cuota de la cuenta de NaN (herramienta `consumo_nan`).** Consulta `/v1/usage` y
-compara lo gastado en el mes con la cuota mensual de cada modelo. Incluye todo el uso
-de tu cuenta, también fuera de Open WebUI. Para instalarla:
+**Créditos de la cuenta de NaN (herramienta `consumo_nan`).** Consulta `/v1/usage` y dice
+cuántos créditos quedan, cuándo se renuevan y cuántos ha gastado cada modelo en el periodo.
+Incluye todo el uso de tu cuenta, también fuera de Open WebUI. Si ya tenías la versión
+1.0.0, sustituye su código: comparaba con unas cuotas por modelo que NaN ya no publica.
+Para instalarla:
 
 1. *Espacio de trabajo > Herramientas > Importar desde enlace* y pega
    `https://github.com/686f6c61/NaN-Open-WebUI/blob/main/herramientas/consumo_nan.py`.
    O bien *Crear* y pega el contenido de [`herramientas/consumo_nan.py`](herramientas/consumo_nan.py).
-2. En un chat: *Integraciones > Herramientas > Consumo de NaN* y pregunta, por ejemplo,
-   "¿cuánto me queda de cuota de NaN este mes?".
+2. En un chat: menú **+** > *Herramientas > Consumo de NaN* y pregunta, por ejemplo,
+   "¿cuántos créditos de NaN me quedan?".
 
 Usa la misma key que la conexión, sin configurar nada. Al crearla queda privada: solo
 la ven los administradores, porque enseña el consumo de toda la cuenta.
-
-![La herramienta de consumo respondiendo en el chat](assets/consumo-nan.jpg)
 
 ### Cuántos tokens gasta cada mensaje
 
 En modo nativo, Open WebUI envía al modelo, en **cada** mensaje, el «manual» de todas
 las herramientas que tiene disponibles (nombre, descripción y parámetros), para que
 decida si usar alguna. Ese manual viaja aunque preguntes algo trivial y cuenta contra
-tu cuota. Medido con un proxy, una pregunta de una línea:
+tus créditos. Medido con un proxy en Open WebUI 0.12.3, una pregunta de una línea:
 
 | Configuración | Herramientas | Caracteres enviados |
 |---|---|---|
@@ -313,8 +325,7 @@ tu cuota. Medido con un proxy, una pregunta de una línea:
   `create_skill` (891 caracteres) a los administradores.
 - Las categorías se apagan con `builtinTools` en `DEFAULT_MODEL_METADATA`. Para
   recuperar alguna (por ejemplo el calendario), cambia su valor a `true`.
-- La **Tool Search** (*Búsqueda de herramientas* en *Admin > Settings > Interface*;
-  `ENABLE_TOOL_SEARCH`, experimental en Open WebUI) envía las
+- La **Tool Search** (`ENABLE_TOOL_SEARCH`, experimental en Open WebUI) envía las
   herramientas largas solo por nombre: el modelo busca la que necesita y luego la usa.
   Probado con búsqueda web y generación de imágenes. Añade un paso (1-3 s) cuando se
   usa una herramienta y a veces el modelo escribe esa frase previa en inglés.
@@ -324,8 +335,9 @@ tu cuota. Medido con un proxy, una pregunta de una línea:
   recorta; por defecto no hay límite.
 - Cada mensaje genera además 3 peticiones cortas al modelo de tareas (título,
   etiquetas y sugerencias de seguimiento), de unos 320 tokens cada una. Van a
-  `deepseek-v4-flash` sin razonamiento (`TASK_MODEL_PARAMS`): medido, 1,5-2,3 s y 12
-  tokens por título, frente a 3,5-6 s y unos 160 tokens razonando.
+  `qwen4-35b-a3b` sin razonamiento (`TASK_MODEL_PARAMS`), que no gasta créditos: medido con
+  seis peticiones a la vez, 15 títulos de 15, 4,7 s de mediana y 11 tokens. Si prefieres
+  más rapidez a cambio de créditos, `TASK_MODEL_EXTERNAL=deepseek-v4-flash`.
 
 ---
 
@@ -344,6 +356,8 @@ tu cuota. Medido con un proxy, una pregunta de una línea:
   (`nan_pat_...`), que NaN no acepta para inferencia.
 - Contenedores con `no-new-privileges`; SearXNG además sin capacidades de Linux salvo
   las imprescindibles. No se comparten chats con la comunidad de openwebui.com.
+- **CORS acotado de serie** en local: solo tu propia dirección puede leer datos con la
+  sesión abierta. Si compartes la web en tu red, define `CORS_ALLOW_ORIGIN`.
 - Por defecto la web solo escucha en `127.0.0.1` (tu equipo). Con `WEBUI_BIND=0.0.0.0`
   la compartes en tu red local, bajo tu responsabilidad.
 - **No compartas tu `.env`.** Para pasarle esto a otra persona, dale el proyecto **sin el
@@ -373,7 +387,7 @@ y, antes de tocar nada, guarda el estado actual en `backups/antes-de-restaurar/`
 
 > La imagen de Open WebUI va **fijada por tag** (`OPENWEBUI_IMAGE`): actualizar es una
 > decision deliberada. Para subir de version: cambia el tag en el `.env` (p. ej. a
-> `v1.0.1`), haz un [backup](PRODUCCION.md#backups) si tienes datos importantes, y
+> `v1.1.0`), haz un [backup](PRODUCCION.md#backups) si tienes datos importantes, y
 > `docker compose up -d`. SearXNG también va fijado (`SEARXNG_IMAGE`); no guarda datos,
 > así que subirlo es seguro. Ojo: con la configuración persistente, los valores nuevos
 > del `.env` no pisan lo ya guardado (ver [Configuracion persistente](#configuracion-persistente-importante)).
@@ -381,14 +395,14 @@ Los datos (cuentas, chats, ajustes) persisten en el volumen `nan-open-webui-data
 
 ### Generar imagenes en Open WebUI
 
-En un chat, pulsa el boton **Integrations** junto a la caja de texto y activa **Image**
-(icono de foto). Pide la imagen ("genera una imagen de...") y envia. El modelo de chat
+En un chat, abre el menú **+** de la caja de texto y comprueba que **Imagen** está
+encendida (lo viene de serie). Pide la imagen ("genera una imagen de...") y envia. El modelo de chat
 redacta el prompt y llama a `qwen-image-2.1`, que tarda alrededor de un minuto. Para
 editar una imagen, adjúntala y pide el cambio: se usa `flux-2-klein`.
 
 Los modelos de imagen no aparecen en el selector superior porque son herramientas, no
 modelos de chat. Que arriba siga seleccionado `deepseek-v4-flash` es normal: los modelos
-de chat de NaN solo responden con texto, y es la integración **Image** la que genera.
+de chat de NaN solo responden con texto, y es la herramienta **Imagen** la que genera.
 
 ![Generación de imagen dentro del chat](assets/chat-imagen.jpg)
 
@@ -425,7 +439,7 @@ conexión (`TERMINAL_SERVER_CONNECTIONS`). Para apagarlo, comenta esas dos líne
 `.env` y `docker compose up -d`.
 
 > En una instalación que ya existía, la configuración persistente ignora
-> `TERMINAL_SERVER_CONNECTIONS`: añade la conexión en *Admin > Settings > Integrations*
+> `TERMINAL_SERVER_CONNECTIONS`: añade la conexión en *Ajustes > Integraciones > Máquinas*
 > con la URL `http://open-terminal:8000` y la clave `OPEN_TERMINAL_API_KEY`.
 
 Ejemplo real: `Hazme un documento Word con un informe breve sobre las ventajas de la
@@ -454,7 +468,7 @@ Los encargos grandes son lentos: una landing llevó unos 70 minutos con qwen3.8-
 Para webs y vídeo rinde mejor deepseek-v4-flash (un vídeo de 15 s, completo, en 17
 minutos).
 
-**Descargar lo creado.** Panel Archivos → menú «⋯» del fichero → «Descargar». Una
+**Descargar lo creado.** Pestaña **+** → «Archivos» → menú «⋯» del fichero → «Descargar». Una
 carpeta se descarga entrando en ella y usando «Acciones» → «Descargar» (sale un ZIP). El
 modelo ya entrega las webs y proyectos de varios ficheros empaquetados en un ZIP
 (instrucciones en `terminal/AGENTS.md`).
@@ -486,17 +500,21 @@ puede limitar con `OPEN_TERMINAL_ALLOWED_DOMAINS`, que requiere añadir la capac
 - **El puerto 3000 esta ocupado** -> cambia `WEBUI_PORT` en `.env` y `docker compose up -d`.
 - **"Falta NAN_API_KEY"** al arrancar -> ejecuta `./setup.sh` y rellena el `.env`.
 - **Una imagen da "no soporta imagenes"** -> todos los modelos de chat de NaN aceptan
-  imágenes; si Open WebUI lo bloquea, activa *Vision* en *Admin > Settings > Models*.
+  imágenes; si Open WebUI lo bloquea, activa *Visión* en *Ajustes > Modelos*.
 - **La búsqueda web o un documento grande falla con `429 Too Many Requests` en
-  `/v1/embeddings`** -> revisa que *Admin > Settings > Documents* tenga el tamaño de
+  `/v1/embeddings`** -> revisa que *Ajustes > Documentos* tenga el tamaño de
   lote de embeddings en 32 (instalaciones anteriores a v1.0.0 lo tienen en 1).
-- **`Rate limit exceeded ... max_parallel_requests`** -> NaN limita las peticiones
-  simultáneas por modelo (7 en el plan base, 5 en `mimo-v2.6-flash`, `qwen3.6` y
-  `gemma4`). Con muchos usuarios a la vez, reparte entre modelos.
+- **`Concurrency limit reached: max 7 simultaneous requests per API key`** -> NaN limita
+  las peticiones simultáneas **por key, sumando todos los modelos** (7 en el plan base y 10
+  en premium). Espera a que termine alguna o baja `SUBAGENTS_MAX_CONCURRENT`.
+- **`402 You have used this period's credits`** -> se han agotado los créditos de NaN. Usa
+  `qwen4-35b-a3b` o `gemma4`, que no gastan, o compra un pack en cloud.nan.builders.
 - **Un modelo da `401 ... does not have access to the requested model`** -> tu
-  suscripción no incluye ese modelo (p. ej. `glm5.3`): quítalo de `OPENAI_API_CONFIGS`.
+  suscripción no incluye ese modelo: quítalo en *Ajustes > Conexiones*.
+- **La página carga, pero las respuestas no aparecen hasta recargar** -> entras por una
+  dirección que CORS no admite. Añádela a `CORS_ALLOW_ORIGIN` y `docker compose up -d`.
 - **Pides una foto y responde texto / no adjunta imagen** -> no esta activa la
-  integracion **Image**: activala en **Integrations > Image**. Con la integración
+  herramienta **Imagen**: enciéndela en el menú **+**. Con ella
   activa, el modelo decide generar la imagen; pídelo de forma explícita ("genera una
   imagen de...").
 - **No puedo entrar desde otro equipo de mi red** -> por defecto la web solo escucha en

@@ -41,5 +41,20 @@ if [ -z "${RAG_TEMPLATE:-}" ]; then
 	export RAG_TEMPLATE="$(cat /app/nan-branding/rag-template.txt)"
 fi
 
+# CORS: con '*', cualquier web servida desde otro puerto o subdominio de este equipo puede
+# leer los datos de quien tenga la sesion abierta. Si el usuario no lo ha fijado y la web
+# solo escucha en este equipo, se acota a sus propias direcciones.
+if [ -z "${NAN_CORS_EXPLICIT:-}" ]; then
+	case "${NAN_WEBUI_BIND:-}" in
+	127.0.0.1 | localhost | ::1)
+		CORS_ALLOW_ORIGIN="http://localhost:${NAN_WEBUI_PORT:-3000};http://127.0.0.1:${NAN_WEBUI_PORT:-3000}"
+		# De WEBUI_URL solo cuenta el origen: esquema, dominio y puerto, sin ruta.
+		origin="$(printf '%s' "${WEBUI_URL:-}" | sed -nE 's#^(https?://[^/]+).*#\1#p')"
+		[ -z "$origin" ] || CORS_ALLOW_ORIGIN="$CORS_ALLOW_ORIGIN;$origin"
+		export CORS_ALLOW_ORIGIN
+		;;
+	esac
+fi
+
 cd /app/backend
 exec bash start.sh "$@"

@@ -1,5 +1,90 @@
 # Changelog
 
+## v1.1.0 - 2026-12-22 - Open WebUI 0.14.3, modelos nuevos de NaN y CORS acotado
+
+Actualización de seguridad recomendada para todas las instalaciones. **Haz una copia antes
+(`./backup.sh`)**: hay migraciones de base de datos y no se puede volver a v1.0.1 sin
+restaurarla. Todos tendrán que iniciar sesión de nuevo.
+
+### Seguridad
+
+- **Open WebUI 0.12.4 -> 0.14.3**, fijado por versión y digest. Entre las correcciones
+  publicadas desde 0.12.4 que afectan a esa versión:
+  - agotamiento de memoria con una página web comprimida
+    ([GHSA-8j6j-g4r7-c5hg](https://github.com/open-webui/open-webui/security/advisories/GHSA-8j6j-g4r7-c5hg)) y
+    con un documento ZIP renombrado a `.xls`
+    ([GHSA-mqmp-w2jp-4c52](https://github.com/open-webui/open-webui/security/advisories/GHSA-mqmp-w2jp-4c52));
+  - bloqueo de toda la instancia con una búsqueda de chats
+    ([GHSA-cqhx-jx4r-qwmj](https://github.com/open-webui/open-webui/security/advisories/GHSA-cqhx-jx4r-qwmj));
+  - permisos de grupos legibles por quien no es miembro
+    ([GHSA-ph3r-m5hq-vj98](https://github.com/open-webui/open-webui/security/advisories/GHSA-ph3r-m5hq-vj98));
+  - usuarios revocados que seguían recibiendo mensajes y notas
+    ([GHSA-vv6c-whfg-7c7f](https://github.com/open-webui/open-webui/security/advisories/GHSA-vv6c-whfg-7c7f)).
+
+  0.14.1, 0.14.2 y 0.14.3 incluyen además correcciones que Open WebUI aún no ha detallado.
+  [Avisos oficiales](https://github.com/open-webui/open-webui/security/advisories).
+- **CORS acotado de serie en local.** El compose local dejaba `CORS_ALLOW_ORIGIN=*`: una web
+  servida desde otro puerto o subdominio del mismo equipo podía leer los chats de quien
+  tuviera la sesión abierta. Ahora, si no lo defines y la web solo escucha en `127.0.0.1`, se
+  limita a `localhost`, `127.0.0.1` y `WEBUI_URL`. Con `WEBUI_BIND=0.0.0.0` sigue en `*`,
+  porque no se puede saber por qué dirección entra la gente: defínelo tú.
+- **Sesiones más seguras** (Open WebUI 0.14.2): cookies `HttpOnly`, tokens cortos que se
+  renuevan solos y confirmación de identidad para crear claves de API.
+- **Open Terminal 0.14.5 -> 0.19.4** y **SearXNG 2026.12.22-3d7dbb6a3**. En el terminal,
+  el filtro de dominios (`OPEN_TERMINAL_ALLOWED_DOMAINS`) ya no se salta por IPv6.
+- `docker/login-action` 4.8.0 en la publicación de la imagen.
+
+### Modelos
+
+- Entran `hy4-flash` y `qwen4-35b-a3b`. Sale `qwen3.6`, que NaN considera generación
+  anterior; sigue respondiendo si lo añades a mano. Probada la llamada a herramientas con
+  los siete modelos del selector.
+- **Los títulos, etiquetas, sugerencias y la compactación de contexto pasan a
+  `qwen4-35b-a3b`**, que no gasta créditos. Antes usaban `deepseek-v4-flash` y dejaban de
+  funcionar al agotarse los créditos de NaN.
+- **Subagentes: de 20 a 4 a la vez.** NaN admite 7 peticiones simultáneas por key sumando
+  todos los modelos (la documentación decía «por modelo»), y el valor anterior acababa en 429.
+- **`consumo_nan` 1.1.0**: muestra los créditos que quedan, cuándo se renuevan y el gasto por
+  modelo. Las cuotas mensuales por modelo de la versión anterior ya no existen.
+
+### Otros cambios
+
+- `TOOL_SEARCH_ALWAYS_LOADED`: `edit_image` desaparece (Open WebUI edita ahora con
+  `generate_image`) y entra `get_current_timestamp`.
+- El terminal ya trae Chromium: no se descarga en cada arranque.
+- Se retira `SUBAGENTS_BACKGROUND_ENABLED`, que Open WebUI ya no usa, y el arreglo de
+  sesiones huérfanas de `branding/loader.js`, que ahora resuelve Open WebUI.
+- La prueba de humo comprueba CORS, la lista de modelos, la conexión de imágenes y el límite
+  de subagentes.
+- Manual, guía y capturas al día con la interfaz nueva: imagen y búsqueda web están en el
+  menú **+** y la administración, dentro de *Ajustes*.
+
+### Cambios de Open WebUI que conviene conocer
+
+- **Las imágenes pasan a ser conexiones.** En el primer arranque se convierten solas; después,
+  las variables `IMAGE_*` del `.env` solo cuentan con `ENABLE_PERSISTENT_CONFIG=false`. Se
+  cambian en *Ajustes > Imágenes y Vídeos*.
+- **Ya no hay conexiones propias de cada usuario** (*Ajustes > Conexiones* es del admin).
+- **Los `.doc` y `.ppt` antiguos** no se leen: guárdalos como `.docx` y `.pptx`.
+- **Las memorias guardadas en una carpeta compartida pasan a verlas todos** los que tienen
+  acceso. Borra antes de actualizar las que no quieras compartir.
+- Detrás de un proxy con HTTPS hay que reenviar `X-Forwarded-Proto`.
+
+### Cómo actualizar
+
+1. `./backup.sh`
+2. `git pull`
+3. En el `.env`: `OPENWEBUI_IMAGE=ghcr.io/686f6c61/nan-open-webui:v1.1.0`. Si tienes definidas
+   `SEARXNG_IMAGE`, `OPEN_TERMINAL_IMAGE`, `OPEN_TERMINAL_PACKAGES` o los `SUBAGENTS_*`, revísalas.
+   Si entras por una dirección distinta de `localhost`, define `CORS_ALLOW_ORIGIN`.
+4. `docker compose up -d`
+5. Los modelos y ajustes ya guardados no cambian solos. En *Ajustes*: *Conexiones* (añade
+   `hy4-flash` y `qwen4-35b-a3b`), *Modelo del Sistema* (`qwen4-35b-a3b`) y *Subagentes*
+   (4 simultáneos y 4 en segundo plano).
+
+Probado sobre una instalación v1.0.1 con datos: se conservan la cuenta, los chats, los
+modelos y la configuración de imagen.
+
 ## v1.0.1 - 2026-10-27 - Actualización de seguridad de WebUI y Open Terminal
 
 - **Open WebUI 0.12.4**, fijado por versión y digest. Upstream recomienda actualizar

@@ -8,8 +8,8 @@
 # Version de Open WebUI fijada por tag y digest: cada build de la misma version
 # produce la misma imagen. Para subir de version, cambia ambos valores juntos
 # (el digest se obtiene con: docker buildx imagetools inspect ghcr.io/open-webui/open-webui:vX.Y.Z).
-ARG OPENWEBUI_VERSION=v0.12.4
-ARG OPENWEBUI_DIGEST=sha256:a5b9e403d19154796850679c8c5d1295301cee954be8b84ddd62af92426558f7
+ARG OPENWEBUI_VERSION=v0.14.3
+ARG OPENWEBUI_DIGEST=sha256:49abb55aed2a250949a39c37078a997b8ab3df6a4dee1affc3e52f706349d076
 FROM ghcr.io/open-webui/open-webui:${OPENWEBUI_VERSION}@${OPENWEBUI_DIGEST}
 
 # Marca de la comunidad NaN: insignia "Built with NaN" y simbolo de Helmcode en la
@@ -35,23 +35,22 @@ RUN set -eu; mkdir -p /app/nan-branding/original; \
 # (docker-compose.yml / docker run), y la imagen base ya la trae activada por defecto.
 ENV ENABLE_OPENAI_API="true" \
     OPENAI_API_BASE_URL="https://api.nan.builders/v1" \
-    OPENAI_API_CONFIGS='{"0":{"enable":true,"model_ids":["deepseek-v4-flash","glm5.3-flash","mimo-v2.6-flash","qwen3.8-flash","gemma4","qwen3.6"]}}' \
+    OPENAI_API_CONFIGS='{"0":{"enable":true,"model_ids":["deepseek-v4-flash","glm5.3-flash","qwen3.8-flash","mimo-v2.6-flash","hy4-flash","qwen4-35b-a3b","gemma4"]}}' \
     DEFAULT_MODELS="deepseek-v4-flash" \
-    TASK_MODEL_EXTERNAL="deepseek-v4-flash" \
+    TASK_MODEL_EXTERNAL="qwen4-35b-a3b" \
     TASK_MODEL_PARAMS='{"reasoning_effort":"none"}' \
-    MODEL_ORDER_LIST='["deepseek-v4-flash","glm5.3-flash","mimo-v2.6-flash","qwen3.8-flash","gemma4","qwen3.6"]' \
+    MODEL_ORDER_LIST='["deepseek-v4-flash","glm5.3-flash","qwen3.8-flash","mimo-v2.6-flash","hy4-flash","qwen4-35b-a3b","gemma4"]' \
     ENABLE_CONTEXT_COMPACTION="true" \
     PDF_EXTRACT_IMAGES="true" \
-    CONTEXT_COMPACTION_MODEL="deepseek-v4-flash" \
+    CONTEXT_COMPACTION_MODEL="qwen4-35b-a3b" \
     ENABLE_TOOL_PERMISSIONS="true" \
     ENABLE_SUBAGENTS="true" \
-    SUBAGENTS_BACKGROUND_ENABLED="true" \
-    SUBAGENTS_MAX_CONCURRENT="20" \
-    SUBAGENTS_MAX_ASYNC="20" \
+    SUBAGENTS_MAX_CONCURRENT="4" \
+    SUBAGENTS_MAX_ASYNC="4" \
     SUBAGENTS_MAX_ITERATIONS="30" \
     SUBAGENTS_MAX_OUTPUT="30000" \
     ENABLE_TOOL_SEARCH="true" \
-    TOOL_SEARCH_ALWAYS_LOADED="run_command,get_process_status,read_file,write_file,replace_file_content,display_file,list_files,view_skill,read_skill_file,search_web,fetch_url,generate_image,edit_image" \
+    TOOL_SEARCH_ALWAYS_LOADED="run_command,get_process_status,read_file,write_file,replace_file_content,display_file,list_files,view_skill,read_skill_file,search_web,fetch_url,generate_image,get_current_timestamp" \
     DEFAULT_MODEL_METADATA='{"terminalId":"open-terminal","defaultFeatureIds":["web_search","image_generation"],"capabilities":{"file_context":true,"vision":true,"file_upload":true,"web_search":true,"image_generation":true,"code_interpreter":true,"terminal":true,"citations":true,"status_updates":true,"usage":true,"memory":true,"builtin_tools":true},"builtinTools":{"calendar":false,"automations":false,"tasks":false,"notes":false,"channels":false}}' \
     ENABLE_IMAGE_GENERATION="true" \
     IMAGE_GENERATION_ENGINE="openai" \

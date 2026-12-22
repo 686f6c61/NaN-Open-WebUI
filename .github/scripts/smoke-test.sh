@@ -110,12 +110,35 @@ MODELS_CFG="$(api /api/v1/configs/models)"
 grep -q '"usage":true' <<<"$MODELS_CFG" || fail "la capacidad usage no queda activada"
 grep -q '"calendar":false' <<<"$MODELS_CFG" || fail "el recorte de herramientas no queda aplicado"
 grep -q '"DEFAULT_MODELS":"deepseek-v4-flash"' <<<"$MODELS_CFG" || fail "el modelo por defecto no es deepseek-v4-flash"
-TASK_CFG="$(api /api/v1/tasks/config)"
-grep -q '"TASK_MODEL_EXTERNAL":"deepseek-v4-flash"' <<<"$TASK_CFG" || fail "el modelo de tareas no es deepseek-v4-flash"
+TASK_CFG="$(api /api/v1/system_model/config)"
+grep -q '"SYSTEM_MODEL_EXTERNAL":"qwen4-35b-a3b"' <<<"$TASK_CFG" || fail "el modelo de tareas no es qwen4-35b-a3b"
 grep -q '"reasoning_effort":"none"' <<<"$TASK_CFG" || fail "las tareas siguen razonando"
-api /api/v1/images/config | grep -q '"IMAGE_GENERATION_MODEL":"qwen-image-2.1"' || fail "el modelo de imagen no es qwen-image-2.1"
+# Open WebUI convierte las variables de imagen en una conexion en el primer arranque.
+api /api/v1/images/config | python3 -c '
+import json, sys
+c = json.load(sys.stdin)
+assert c["ENABLE_IMAGE_GENERATION"] and c["ENABLE_IMAGE_EDIT"], "imagen desactivada"
+assert c["IMAGE_GENERATION_DEFAULT_MODEL"].endswith(":qwen-image-2.1"), "modelo para generar"
+assert c["IMAGE_EDIT_DEFAULT_MODEL"].endswith(":flux-2-klein"), "modelo para editar"
+assert c["IMAGE_CONNECTIONS"][0]["url"] == "https://api.nan.builders/v1", "URL de NaN"
+assert c["IMAGE_CONNECTIONS"][0]["config"]["params"] == {"size": "1024x1024"}, "tamano fijado"
+' || fail "la conexion de imagenes no queda bien configurada"
+# Solo los modelos elegidos: ni los de imagen/audio ni los externos.
+api /openai/config | python3 -c '
+import json, sys
+ids = json.load(sys.stdin)["OPENAI_API_CONFIGS"]["0"]["model_ids"]
+esperados = ["deepseek-v4-flash", "glm5.3-flash", "qwen3.8-flash", "mimo-v2.6-flash", "hy4-flash", "qwen4-35b-a3b", "gemma4"]
+assert ids == esperados, ids
+' || fail "la lista de modelos de chat no es la esperada"
+api /api/v1/configs/subagents | grep -q '"SUBAGENTS_MAX_CONCURRENT":4' || fail "los subagentes superan el limite de NaN"
 api /api/v1/retrieval/embedding | grep -q '"RAG_EMBEDDING_BATCH_SIZE":32' || fail "el lote de embeddings no es 32"
 echo "[OK] configuracion efectiva en instalacion nueva"
+
+# CORS: con la web solo en este equipo, otra web no puede leer datos con la sesion abierta.
+cors() { curl -s -o /dev/null -D - "$BASE/api/config" -H "Origin: $1" | tr -d '\r' | grep -i '^access-control-allow-origin:' || true; }
+[ -z "$(cors https://otra-web.example)" ] || fail "CORS admite origenes ajenos"
+[ -n "$(cors http://localhost:3000)" ] || fail "CORS no admite la propia direccion"
+echo "[OK] CORS acotado"
 
 dc exec -T nan-open-webui curl -sf "http://searxng:8080/search?q=test&format=json" >/dev/null \
   || fail "SearXNG no devuelve JSON"

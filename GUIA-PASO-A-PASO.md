@@ -3,7 +3,7 @@
 Sigue estos pasos en orden y no te equivocaras. No necesitas saber programar.
 Tiempo: unos 10-15 minutos la primera vez.
 
-Version actual: **v1.0.1**. Cambios: [CHANGELOG.md](CHANGELOG.md).
+Version actual: **v1.1.0**. Cambios: [CHANGELOG.md](CHANGELOG.md).
 
 > Que es Docker, en una frase: un programa que ejecuta esta app dentro de una "caja"
 > ya preparada, para que no tengas que instalar nada raro. Lo instalas una vez y ya.
@@ -123,24 +123,24 @@ Hay que crear un archivo llamado `.env` con tu clave dentro. Elige tu sistema:
 
 2. La primera vez te pedira crear una cuenta. La **primera cuenta es la de
    administrador** (la tuya). Pon tu email y una contraseña y entra.
-3. Arriba a la izquierda ya viene elegido `deepseek-v4-flash`: a chatear. Para
+3. En la caja del chat ya viene elegido `deepseek-v4-flash`: a chatear. Para
    agentes y codigo prueba tambien `glm5.3-flash` o `qwen3.8-flash`.
 
 Ya esta. Lo tienes funcionando.
 
 > **Otras personas de tu casa o equipo:** nadie puede registrarse por su cuenta.
-> Les creas tú la cuenta en *Administración > Usuarios*, botón «+», y entran desde
+> Les creas tú la cuenta en *Ajustes > Usuarios*, botón «+», y entran desde
 > su navegador con el email y la contraseña que les des.
 
-> **Buscar en internet:** viene activado (el icono del globo de la caja del chat
-> aparece encendido): pregunta lo que quieras. El modelo buscara en internet y te
+> **Buscar en internet:** viene activado (menu **+** de la caja del chat,
+> *Busqueda Web*): pregunta lo que quieras. El modelo buscara en internet y te
 > respondera citando las fuentes. Funciona sin configurar nada y sin ninguna API key:
 > ya viene incluido un buscador propio (SearXNG). Funciona con cualquier modelo.
 
-> **Generar imagenes:** en el chat, pulsa **Integrations** junto a la caja de texto y
-> activa **Image** (icono de foto). Escribe "genera una imagen de..." y envia. La
+> **Generar imagenes:** en el chat, abre el menu **+** de la caja de texto y
+> comprueba que **Imagen** esta encendida. Escribe "genera una imagen de..." y envia. La
 > imagen la dibuja `qwen-image-2.1` de NaN y tarda alrededor de un minuto: espera.
-> Si arriba sigue seleccionado `deepseek-v4-flash`, esta bien: ese es el modelo de chat.
+> Si sigue seleccionado `deepseek-v4-flash`, esta bien: ese es el modelo de chat.
 > Prueba por ejemplo: `Genera una imagen de un faro en la costa gallega al atardecer
 > con el texto "NaN" pintado en la torre`. Asi queda:
 
@@ -176,11 +176,12 @@ Tus chats y tu cuenta se guardan; no se pierden al apagar.
 | La web no carga / "no se puede conectar" | Docker Desktop esta cerrado | Abrelo y espera a que la ballena se quede fija |
 | Entras pero **no hay modelos** | La clave esta mal escrita o caducada | Revisa el `.env` (sin comillas ni espacios) y vuelve a `docker compose up -d` |
 | `port is already allocated` / puerto ocupado | El 3000 lo usa otra cosa | En el `.env` cambia `WEBUI_PORT=3000` por `WEBUI_PORT=3001` y entra en `http://localhost:3001` |
+| `You have used this period's credits` | Has gastado los creditos de NaN del periodo | Elige `qwen4-35b-a3b` o `gemma4`, que no gastan creditos |
 | `docker: command not found` | Docker no esta instalado | Repite el Paso 1 |
-| Una **foto** da "no soporta imagenes" | El modelo no tiene marcada la capacidad de vision | Todos los modelos de chat de NaN aceptan imagenes: activa *Vision* en Admin > Settings > Models para ese modelo |
-| Pides una foto y responde texto / no sale imagen | No esta activa la integracion **Image** | Activa **Integrations > Image** y pidelo de forma explicita: "genera una imagen de..." |
+| Una **foto** da "no soporta imagenes" | El modelo no tiene marcada la capacidad de vision | Todos los modelos de chat de NaN aceptan imagenes: activa *Vision* en Ajustes > Modelos para ese modelo |
+| Pides una foto y responde texto / no sale imagen | No esta activa la herramienta **Imagen** | Enciende **Imagen** en el menu **+** y pidelo de forma explicita: "genera una imagen de..." |
 | Generar imagenes falla | Falta acceso `inference-tier`, cuota, rate limit o tamaño valido | Revisa tu cuenta de NaN, espera unos segundos si has generado varias seguidas, y usa tamaños como `512x512` o `1024x1024` |
-| No puedo entrar desde otro equipo de casa | La web escucha solo en tu equipo por defecto | Pon `WEBUI_BIND=0.0.0.0` en el `.env` y entra con `http://IP-de-tu-equipo:3000` |
+| No puedo entrar desde otro equipo de casa | La web escucha solo en tu equipo por defecto | Pon `WEBUI_BIND=0.0.0.0` y `CORS_ALLOW_ORIGIN=http://IP-de-tu-equipo:3000` en el `.env` y entra con `http://IP-de-tu-equipo:3000` |
 
 > Tras cualquier cambio en el `.env`, vuelve a ejecutar `docker compose up -d` para que
 > se aplique.

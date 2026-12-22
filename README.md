@@ -553,5 +553,18 @@ puede limitar con `OPEN_TERMINAL_ALLOWED_DOMAINS`, que requiere añadir la capac
 
 ---
 
+## Licencia
+
+El código y la documentación propios de este proyecto se publican con licencia
+[MIT](LICENSE). Quedan fuera, con sus propias condiciones:
+
+- **Open WebUI**, base de la imagen Docker, con su
+  [licencia](https://github.com/open-webui/open-webui/blob/main/LICENSE), que limita el
+  cambio de su marca (ver `NAN_LOGO`).
+- **Las skills de terceros** de `skills/`, MIT o Apache 2.0. Cada carpeta lleva la suya.
+- **Los logotipos** de NaN, Helmcode y Open WebUI, que son de sus titulares.
+
+---
+
 *Hecho para la comunidad de NaN. Open WebUI es un proyecto open source independiente;
 NaN es el proveedor de inferencia. Cada usuario aporta su propia API key.*

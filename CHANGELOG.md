@@ -43,7 +43,7 @@ restaurarla. Todos tendrán que iniciar sesión de nuevo.
   `qwen4-35b-a3b`**, que no gasta créditos. Antes usaban `deepseek-v4-flash` y dejaban de
   funcionar al agotarse los créditos de NaN.
 - **Subagentes: de 20 a 4 a la vez.** NaN admite 7 peticiones simultáneas por key sumando
-  todos los modelos (la documentación decía «por modelo»), y el valor anterior acababa en 429.
+  todos los modelos, además de 5 por modelo en algunos, y el valor anterior acababa en 429.
 - **`consumo_nan` 1.1.0**: muestra los créditos que quedan, cuándo se renuevan y el gasto por
   modelo. Las cuotas mensuales por modelo de la versión anterior ya no existen.
 

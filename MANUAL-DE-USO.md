@@ -61,13 +61,13 @@ Consejos:
 **Editar una imagen:** adjúntala con el `+` y pide el cambio («quita el fondo», «pon el
 texto en blanco»). Usa `flux-2-klein` y tarda unos segundos.
 
-![Imagen generada en el chat](assets/manual/imagen.jpg)
+![Imagen generada en el chat](assets/chat-imagen.jpg)
 
 ## 5. Tus documentos
 
 - **En un chat:** adjunta PDF, Word, Excel o texto con el botón `+` y pregunta sobre
   ellos.
-- **Para tenerlos siempre a mano:** *Espacio de trabajo > Conocimiento*, crea una
+- **Para tenerlos siempre a mano:** *Espacio de Trabajo > Conocimiento*, crea una
   colección y sube los documentos. En el chat, escribe `#` y elige la colección.
 
 ## 6. Voz
@@ -105,7 +105,9 @@ pedirlo en lenguaje normal:
 | Un acta | «Haz el acta de esta reunión sobre la adopción de NaN: ...» (pega tus notas) |
 | Analizar datos | Sube un CSV o Excel (por ejemplo, el consumo de NaN) y pide «analízalo y hazme las gráficas» |
 
-![El modelo enumera sus skills](assets/manual/skills.png)
+![El modelo agrupa sus skills por tipo](assets/manual/skills.png)
+
+(El modelo las cuenta mal: son 39. La lista exacta está en [skills/README.md](skills/README.md).)
 
 Consejos:
 
@@ -154,6 +156,6 @@ derecha. Para ver todos: `+` de la barra de pestañas > *Archivos*.
 - **Logo:** con más de 50 usuarios, pon `NAN_LOGO=false` (la licencia de Open WebUI no
   permite cambiar su logo en ese caso).
 - **Varios usuarios:** el terminal solo lo usan los administradores salvo que des
-  permiso a un grupo (*Ajustes > Grupos*).
+  permiso a un grupo (*Ajustes > Integraciones > Máquinas*, editar Open Terminal, *Acceso*).
 - **Instalaciones anteriores:** la configuración guardada en la base de datos manda
   sobre el `.env`. Ver [Configuración persistente](README.md#configuracion-persistente-importante).

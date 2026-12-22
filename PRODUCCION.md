@@ -14,13 +14,16 @@ Es generica: funciona en cualquier servidor con Docker y un dominio. Los ejemplo
 ```text
 internet --> proxy inverso (TLS/HTTPS) --> 127.0.0.1:3000 (nan-open-webui)
                                              └── red interna compose --> searxng (sin puertos)
+                                                                     └── open-terminal (sin puertos)
 ```
 
 - La web **nunca se publica directa** a internet: queda atada a `127.0.0.1` y delante
   va un proxy que termina HTTPS.
-- SearXNG no publica puertos: solo lo usa Open WebUI por la red interna.
-- Todos los datos (cuentas, chats, documentos del RAG) viven en el volumen Docker
-  `nan-open-webui-data`. Tu API key de NaN vive solo en el `.env` del servidor.
+- SearXNG y Open Terminal no publican puertos: solo los usa Open WebUI por la red interna.
+- Open Terminal es una shell real. Solo la usan los administradores salvo que des permiso;
+  si no la necesitas en el servidor, apágalo (ver [Open Terminal](README.md#open-terminal)).
+- Los datos (cuentas, chats, documentos del RAG) viven en el volumen Docker
+  `nan-open-webui-data`, y los ficheros del terminal en `nan-open-terminal-data`. Tu API key de NaN vive solo en el `.env` del servidor.
 
 ---
 
@@ -53,7 +56,7 @@ DEFAULT_USER_ROLE=pending     # cada registro necesita tu aprobacion
 BYPASS_MODEL_ACCESS_CONTROL=false
 WEBUI_URL=https://chat.tudominio.com
 CORS_ALLOW_ORIGIN=https://chat.tudominio.com
-ENABLE_IMAGE_GENERATION=true  # recuerda: la cuota de flux sale de TU key compartida
+ENABLE_IMAGE_GENERATION=true  # recuerda: 100 peticiones/mes para todos con TU key
 ```
 
 ```bash

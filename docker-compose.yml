@@ -12,7 +12,7 @@ services:
     # en runtime desde .env. Va fijada por tag para que actualizar sea una
     # decision deliberada (cambia OPENWEBUI_IMAGE en .env); asi un reinicio
     # normal nunca trae una version nueva con migraciones de datos.
-    image: ${OPENWEBUI_IMAGE:-ghcr.io/686f6c61/nan-open-webui:v1.0.1}
+    image: ${OPENWEBUI_IMAGE:-ghcr.io/686f6c61/nan-open-webui:v1.1.0}
     container_name: nan-open-webui
     restart: unless-stopped
     security_opt:
@@ -30,7 +30,7 @@ services:
       # Parametros por defecto de todos los modelos (function calling, razonamiento...).
       - 'DEFAULT_MODEL_PARAMS=${DEFAULT_MODEL_PARAMS:-}'
       # Capacidades por defecto de todos los modelos. 'usage' hace que Open WebUI pida a
-      # NaN el recuento de tokens: sin ella, Admin > Analiticas muestra 0 tokens.
+      # NaN el recuento de tokens: sin ella, Ajustes > Analiticas muestra 0 tokens.
       # 'builtinTools' apaga herramientas integradas poco usadas (calendario, automatizaciones,
       # tareas, notas, canales): son ~10.000 caracteres en cada mensaje. Las skills
       # siguen activas: sin ninguna seleccionada solo anaden create_skill a los admins.
@@ -42,7 +42,7 @@ services:
       # Herramientas que nunca se aplazan: con qwen3.8-flash, usarlas a traves de call_tool
       # fallaba (11 llamadas rotas en una presentacion). Solo cuestan tokens cuando el
       # terminal o esas integraciones estan activos.
-      - TOOL_SEARCH_ALWAYS_LOADED=${TOOL_SEARCH_ALWAYS_LOADED:-run_command,get_process_status,read_file,write_file,replace_file_content,display_file,list_files,view_skill,read_skill_file,search_web,fetch_url,generate_image,edit_image}
+      - TOOL_SEARCH_ALWAYS_LOADED=${TOOL_SEARCH_ALWAYS_LOADED:-run_command,get_process_status,read_file,write_file,replace_file_content,display_file,list_files,view_skill,read_skill_file,search_web,fetch_url,generate_image,get_current_timestamp}
       # Limite de caracteres de cada pagina que lee el modelo al buscar en internet.
       # Vacio = sin limite (una pagina puede meter ~80.000 caracteres en el contexto).
       - WEB_FETCH_MAX_CONTENT_LENGTH=${WEB_FETCH_MAX_CONTENT_LENGTH:-}
@@ -62,6 +62,12 @@ services:
       # URL publica y CORS, relevantes solo detras de un proxy con dominio (PRODUCCION.md)
       - WEBUI_URL=${WEBUI_URL:-}
       - CORS_ALLOW_ORIGIN=${CORS_ALLOW_ORIGIN:-*}
+      # Sin CORS_ALLOW_ORIGIN en el .env, branding/start.sh lo acota a localhost y a
+      # WEBUI_URL cuando la web solo escucha en este equipo (con '*', otra web abierta en el
+      # navegador podria leer los chats). Estas tres variables le dan los datos.
+      - NAN_CORS_EXPLICIT=${CORS_ALLOW_ORIGIN:+true}
+      - NAN_WEBUI_BIND=${WEBUI_BIND:-127.0.0.1}
+      - NAN_WEBUI_PORT=${WEBUI_PORT:-3000}
       # No publicar chats en la comunidad de openwebui.com.
       - ENABLE_COMMUNITY_SHARING=false
       # --- Multiusuario ---
@@ -130,12 +136,12 @@ services:
       - ENABLE_CODE_EXECUTION=true
       # --- Asistencias de escritura: autocompletado + modelo rapido para titulos/etiquetas/seguimiento ---
       - ENABLE_AUTOCOMPLETE_GENERATION=true
-      - TASK_MODEL_EXTERNAL=${TASK_MODEL_EXTERNAL:-deepseek-v4-flash}
+      - TASK_MODEL_EXTERNAL=${TASK_MODEL_EXTERNAL:-qwen4-35b-a3b}
       # Sin razonamiento en titulos, etiquetas y sugerencias: medido, 1,5-2,3 s y 12 tokens
       # por titulo, frente a 3,5-6 s y ~160 tokens razonando.
       - 'TASK_MODEL_PARAMS=${TASK_MODEL_PARAMS:-{"reasoning_effort":"none"}}'
       # Orden de los modelos en el selector.
-      - 'MODEL_ORDER_LIST=${MODEL_ORDER_LIST:-["deepseek-v4-flash","glm5.3-flash","mimo-v2.6-flash","qwen3.8-flash","gemma4","qwen3.6"]}'
+      - 'MODEL_ORDER_LIST=${MODEL_ORDER_LIST:-["deepseek-v4-flash","glm5.3-flash","qwen3.8-flash","mimo-v2.6-flash","hy4-flash","qwen4-35b-a3b","gemma4"]}'
       # Compactacion de contexto: al pasar de 80.000 tokens resume el historial antiguo.
       # Evita que los encargos largos con el terminal acaben en un 524 de NaN.
       - ENABLE_CONTEXT_COMPACTION=${ENABLE_CONTEXT_COMPACTION:-true}
@@ -143,15 +149,14 @@ services:
       - PDF_EXTRACT_IMAGES=${PDF_EXTRACT_IMAGES:-true}
       # Plantilla de RAG propia; vacia = la de NaN (branding/rag-template.txt).
       - RAG_TEMPLATE=${RAG_TEMPLATE:-}
-      - CONTEXT_COMPACTION_MODEL=${CONTEXT_COMPACTION_MODEL:-deepseek-v4-flash}
+      - CONTEXT_COMPACTION_MODEL=${CONTEXT_COMPACTION_MODEL:-qwen4-35b-a3b}
       # Permisos de herramientas ("Acceso completo" / "Solicitar aprobacion" en el chat).
       - ENABLE_TOOL_PERMISSIONS=${ENABLE_TOOL_PERMISSIONS:-true}
       # Subagentes: el modelo puede delegar tareas en chats propios con herramientas.
       # Cada subagente consume llamadas adicionales a NaN.
       - ENABLE_SUBAGENTS=${ENABLE_SUBAGENTS:-true}
-      - SUBAGENTS_BACKGROUND_ENABLED=${SUBAGENTS_BACKGROUND_ENABLED:-true}
-      - SUBAGENTS_MAX_CONCURRENT=${SUBAGENTS_MAX_CONCURRENT:-20}
-      - SUBAGENTS_MAX_ASYNC=${SUBAGENTS_MAX_ASYNC:-20}
+      - SUBAGENTS_MAX_CONCURRENT=${SUBAGENTS_MAX_CONCURRENT:-4}
+      - SUBAGENTS_MAX_ASYNC=${SUBAGENTS_MAX_ASYNC:-4}
       - SUBAGENTS_MAX_ITERATIONS=${SUBAGENTS_MAX_ITERATIONS:-30}
       - SUBAGENTS_MAX_OUTPUT=${SUBAGENTS_MAX_OUTPUT:-30000}
       # --- Open Terminal (opcional, perfil 'terminal'): conexion al servicio de abajo.
@@ -185,7 +190,7 @@ services:
   # Fijado por tag (SearXNG publica uno por fecha); para actualizar, cambia
   # SEARXNG_IMAGE en .env.
   searxng:
-    image: ${SEARXNG_IMAGE:-searxng/searxng:2026.10.27-ef7bae9dd}
+    image: ${SEARXNG_IMAGE:-searxng/searxng:2026.12.22-3d7dbb6a3}
     container_name: nan-searxng
     restart: unless-stopped
     security_opt:
@@ -225,7 +230,7 @@ services:
   # Es una shell real dentro del contenedor: no montes nunca el socket de Docker.
   # Sin no-new-privileges: la imagen usa sudo en su arranque y para instalar paquetes.
   open-terminal:
-    image: ${OPEN_TERMINAL_IMAGE:-ghcr.io/open-webui/open-terminal:0.14.5}
+    image: ${OPEN_TERMINAL_IMAGE:-ghcr.io/open-webui/open-terminal:0.19.4}
     container_name: nan-open-terminal
     profiles: ["terminal"]
     restart: unless-stopped
@@ -233,7 +238,7 @@ services:
       - OPEN_TERMINAL_API_KEY=${OPEN_TERMINAL_API_KEY:-}
       # Paquetes que se instalan en cada arranque (separados por espacios). Lo que
       # el modelo instale con pip queda en el volumen; lo de apt se pierde al recrear.
-      - OPEN_TERMINAL_PACKAGES=${OPEN_TERMINAL_PACKAGES:-chromium fonts-liberation2 fonts-noto-core}
+      - OPEN_TERMINAL_PACKAGES=${OPEN_TERMINAL_PACKAGES:-fonts-liberation2 fonts-noto-core}
       - OPEN_TERMINAL_PIP_PACKAGES=${OPEN_TERMINAL_PIP_PACKAGES:-}
       - OPEN_TERMINAL_NPM_PACKAGES=${OPEN_TERMINAL_NPM_PACKAGES:-pptxgenjs hyperframes@0.8.168}
       # npm -g sin sudo: los paquetes van a la carpeta del usuario (persisten en el

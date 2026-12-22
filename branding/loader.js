@@ -65,20 +65,3 @@
 	if (document.body) start();
 	else document.addEventListener('DOMContentLoaded', start);
 })();
-
-// Sesion huerfana: si el navegador conserva la sesion de un usuario que ya no existe
-// (por ejemplo, tras reinstalar y borrar la base de datos), /api/config responde 401 y
-// Open WebUI se queda en /error. Se cierra esa sesion en el servidor (la cookie es
-// httpOnly) y se vuelve a la entrada. Solo con 401: si el servidor no responde, no hace
-// nada, asi que no puede entrar en bucle.
-(async () => {
-	try {
-		const res = await fetch('/api/config', { credentials: 'include' });
-		if (res.status !== 401) return;
-		await fetch('/api/v1/auths/signout', { method: 'POST', credentials: 'include' });
-		try {
-			localStorage.removeItem('token');
-		} catch (e) {}
-		location.replace('/auth');
-	} catch (e) {}
-})();

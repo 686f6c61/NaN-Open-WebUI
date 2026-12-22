@@ -43,7 +43,7 @@ Edita el `.env` de produccion. Valores recomendados:
 
 ```ini
 NAN_API_KEY=sk-tu-key-de-nan
-OPENWEBUI_IMAGE=ghcr.io/686f6c61/nan-open-webui:v1.0.1   # tag fijo, NUNCA latest
+OPENWEBUI_IMAGE=ghcr.io/686f6c61/nan-open-webui:v1.1.0   # tag fijo, NUNCA latest
 WEBUI_BIND=127.0.0.1                                      # solo el proxy llega
 WEBUI_PORT=3000
 WEBUI_SECRET_KEY=(generado por setup.sh)
@@ -61,8 +61,8 @@ docker compose up -d
 ```
 
 > Ojo con la key compartida: todo el consumo de todos los usuarios (chat, imagenes,
-> voz) sale de tu cuenta de NaN, sin atribucion por persona. Para una comunidad
-> grande, valora que cada usuario ponga su propia key en *Ajustes > Conexiones*.
+> voz) sale de tu cuenta de NaN. *Ajustes > Analiticas* muestra los tokens de cada
+> usuario; las keys propias por usuario ya no existen en Open WebUI (0.13.4).
 
 ## 3) HTTPS con proxy inverso
 
@@ -74,6 +74,10 @@ chat.tudominio.com {
     reverse_proxy 127.0.0.1:3000
 }
 ```
+
+> El proxy tiene que reenviar el esquema original (`X-Forwarded-Proto`): desde Open WebUI
+> 0.14.2 las sesiones por HTTPS dependen de el. Caddy y Traefik lo hacen solos; en Nginx
+> va en el ejemplo.
 
 Opcion **Nginx** + certbot (mas clasica):
 
@@ -115,7 +119,7 @@ Abre `https://chat.tudominio.com`, **crea tu cuenta admin** (la primera) y a
 continuacion cierra o controla el registro:
 
 - Por defecto el registro esta cerrado (`ENABLE_SIGNUP=false`): la primera cuenta se
-  crea igualmente y luego das de alta a cada persona en *Administracion > Usuarios*.
+  crea igualmente y luego das de alta a cada persona en *Ajustes > Usuarios*.
   Crea tu cuenta admin nada mas arrancar.
 - Registro abierto con aprobacion: `ENABLE_SIGNUP=true` + `DEFAULT_USER_ROLE=pending`;
   la gente se registra y tu apruebas desde el panel.
@@ -166,7 +170,7 @@ pasa solo.
 
 ```bash
 # 1) backup (paso 4)
-# 2) edita .env:  OPENWEBUI_IMAGE=ghcr.io/686f6c61/nan-open-webui:v1.0.1
+# 2) edita .env:  OPENWEBUI_IMAGE=ghcr.io/686f6c61/nan-open-webui:v1.1.0
 # 3) aplica y observa las migraciones
 docker compose up -d
 docker compose logs -f nan-open-webui
@@ -198,7 +202,7 @@ Si algo sale mal: restaura el backup (paso 4), vuelve el tag anterior en el `.en
 
 1. Revoca la key antigua en https://nan.builders y crea una nueva.
 2. Actualizala en el `.env` (`NAN_API_KEY`) y en el panel de Open WebUI
-   (*Admin > Settings > Connections*): recuerda que la configuracion del panel manda
+   (*Ajustes > Conexiones*): recuerda que la configuracion del panel manda
    sobre el `.env` ([configuracion persistente](README.md#configuracion-persistente-importante)).
    Alternativa: ten `ENABLE_PERSISTENT_CONFIG=false` para que el `.env` mande siempre.
 3. `docker compose up -d` y comprueba que los modelos vuelven a listar.

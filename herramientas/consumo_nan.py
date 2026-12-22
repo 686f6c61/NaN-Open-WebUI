@@ -1,8 +1,8 @@
 """
 title: Consumo de NaN
 author: NaN-Open-WebUI
-version: 1.0.0
-description: Consulta el consumo de la cuenta de NaN en el mes en curso (tokens y peticiones por modelo) y lo compara con las cuotas mensuales.
+version: 1.1.0
+description: Consulta los creditos que quedan en la cuenta de NaN y el consumo del periodo (creditos, tokens y peticiones por modelo).
 """
 
 import os
@@ -10,16 +10,6 @@ from datetime import datetime, timezone
 
 import aiohttp
 from pydantic import BaseModel, Field
-
-# Cuotas mensuales por miembro segun https://nan.builders/docs/models (octubre de 2026).
-# Los modelos sin cuota publicada (gemma4, qwen3.6...) se muestran sin porcentaje.
-# glm5.3 se mide por periodo de facturacion, no por mes natural: se muestra sin porcentaje.
-CUOTAS_MENSUALES = {
-    "deepseek-v4-flash": 3_000_000_000,
-    "glm5.3-flash": 2_000_000_000,
-    "mimo-v2.6-flash": 1_000_000_000,
-    "qwen3.8-flash": 500_000_000,
-}
 
 
 def _formato(n: int) -> str:
@@ -30,6 +20,10 @@ def _formato(n: int) -> str:
     if n >= 1_000:
         return f"{n / 1_000:.1f} K"
     return str(n)
+
+
+def _creditos(n) -> str:
+    return "?" if n is None else f"{n:.1f}"
 
 
 class Tools:
@@ -48,50 +42,71 @@ class Tools:
 
     async def consumo_nan(self) -> str:
         """
-        Devuelve el consumo de la cuenta de NaN en el mes en curso: tokens y peticiones por
-        modelo y el porcentaje usado de la cuota mensual de cada uno. Usala cuando el usuario
-        pregunte cuanto ha gastado o cuanto le queda de NaN, de su cuota o de sus tokens.
+        Devuelve los creditos que quedan en la cuenta de NaN y el consumo por modelo (creditos,
+        tokens y peticiones) del periodo de facturacion en curso. Usala cuando el usuario
+        pregunte cuanto ha gastado o cuanto le queda de NaN, de sus creditos o de sus tokens.
         """
         key = self.valves.NAN_API_KEY or os.environ.get("OPENAI_API_KEY", "")
         if not key:
             return "No hay API key de NaN configurada para esta herramienta."
 
         hoy = datetime.now(timezone.utc).date()
-        inicio = hoy.replace(day=1)
-        url = f"{self.valves.API_BASE_URL.rstrip('/')}/usage"
-        params = {"start_date": inicio.isoformat(), "end_date": hoy.isoformat(), "limit": "500"}
-
         try:
             async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=30)) as session:
-                async with session.get(url, params=params, headers={"Authorization": f"Bearer {key}"}) as r:
-                    if r.status != 200:
-                        return f"NaN respondio {r.status} al consultar el consumo: {(await r.text())[:300]}"
-                    datos = await r.json()
+                # El periodo de facturacion no coincide con el mes natural: primero se
+                # pregunta cuando empezo y luego se pide el consumo desde ese dia.
+                inicio = hoy.replace(day=1).isoformat()
+                datos = await self._usage(session, key, inicio, hoy.isoformat())
+                creditos = datos.get("credits") or {}
+                periodo = str(creditos.get("period_start") or "")[:10]
+                if periodo and periodo != inicio:
+                    inicio = periodo
+                    datos = await self._usage(session, key, inicio, hoy.isoformat())
         except Exception as e:
             return f"No se pudo consultar el consumo de NaN: {e}"
 
-        totales = datos.get("totals") or {}
-        filas = []
-        for m in sorted(totales.get("by_model") or [], key=lambda x: -x.get("total_tokens", 0)):
-            usados = m.get("total_tokens", 0)
-            cuota = CUOTAS_MENSUALES.get(m.get("model"))
-            porcentaje = f"{usados / cuota * 100:.1f} % de {_formato(cuota)}" if cuota else "sin cuota mensual publicada"
-            filas.append(
-                f"| {m.get('model')} | {_formato(usados)} | {m.get('api_requests', 0)} | {porcentaje} |"
+        lineas = [
+            f"Consumo de la cuenta de NaN del {inicio} al {hoy.isoformat()} (UTC).",
+            "Es el total de tu cuenta de NaN, incluido el uso fuera de Open WebUI.",
+            "",
+        ]
+        if creditos:
+            lineas.append(
+                f"Creditos del periodo: quedan {_creditos(creditos.get('remaining'))} de "
+                f"{_creditos(creditos.get('allowance'))}. Se renuevan el {str(creditos.get('period_end') or '?')[:10]}."
             )
+            if creditos.get("pack_credits"):
+                lineas.append(f"Creditos de packs: {_creditos(creditos['pack_credits'])}.")
+            lineas.append("")
 
+        totales = datos.get("totals") or {}
+        filas = [
+            f"| {m.get('model')} | {_creditos(m.get('credits'))} | {_formato(m.get('total_tokens') or 0)} "
+            f"| {m.get('api_requests') or 0} |"
+            for m in sorted(
+                totales.get("by_model") or [],
+                key=lambda m: (-(m.get("credits") or 0), -(m.get("total_tokens") or 0)),
+            )
+        ]
         if not filas:
-            return f"Sin consumo registrado en NaN desde el {inicio.isoformat()}."
+            return "\n".join([*lineas, "Sin consumo registrado en el periodo."])
 
         return "\n".join(
             [
-                f"Consumo de la cuenta de NaN del {inicio.isoformat()} al {hoy.isoformat()} (UTC).",
-                "Es el total de tu cuenta de NaN, incluido el uso fuera de Open WebUI.",
-                "",
-                "| Modelo | Tokens | Peticiones | Cuota mensual |",
+                *lineas,
+                "| Modelo | Creditos | Tokens | Peticiones |",
                 "|---|---|---|---|",
                 *filas,
                 "",
-                f"Total: {_formato(totales.get('total_tokens', 0))} tokens en {totales.get('api_requests', 0)} peticiones.",
+                f"Total: {_creditos(totales.get('credits'))} creditos y {_formato(totales.get('total_tokens') or 0)} "
+                f"tokens en {totales.get('api_requests') or 0} peticiones.",
             ]
         )
+
+    async def _usage(self, session: aiohttp.ClientSession, key: str, inicio: str, fin: str) -> dict:
+        url = f"{self.valves.API_BASE_URL.rstrip('/')}/usage"
+        params = {"start_date": inicio, "end_date": fin, "limit": "1"}
+        async with session.get(url, params=params, headers={"Authorization": f"Bearer {key}"}) as r:
+            if r.status != 200:
+                raise RuntimeError(f"NaN respondio {r.status}: {(await r.text())[:300]}")
+            return await r.json()

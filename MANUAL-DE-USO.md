@@ -8,7 +8,7 @@ Cómo sacar partido a NaN Chat una vez instalado. Para instalarlo, mira la
 Abre `http://localhost:3000` (o la dirección de tu servidor) y pulsa *Empezar*. La
 primera cuenta que se crea es la de administrador: créala nada más instalar. Después
 nadie puede registrarse por su cuenta; el administrador da de alta a cada persona en
-*Administración > Usuarios*, botón «+».
+*Ajustes > Usuarios*, botón «+».
 
 ![Pantalla de entrada](assets/manual/entrada.png)
 
@@ -16,27 +16,27 @@ nadie puede registrarse por su cuenta; el administrador da de alta a cada person
 
 ## 2. Elegir modelo
 
-El selector de arriba muestra los modelos de chat de NaN. Para empezar:
+El selector de la caja de texto muestra los modelos de chat de NaN. Para empezar:
 
 | Si quieres... | Usa |
 | --- | --- |
 | Uso general, documentos, webs, vídeo y encargos largos con el terminal | `deepseek-v4-flash` (el de serie) |
 | Analizar imágenes que adjuntas | `qwen3.8-flash` o `mimo-v2.6-flash` |
-| Respuestas rápidas y cortas | `gemma4` |
+| No gastar créditos de NaN (o se han agotado) | `qwen4-35b-a3b` |
+| Respuestas rápidas y cortas, también sin créditos | `gemma4` |
 
 Todos razonan antes de responder. Para que respondan más rápido en preguntas
-sencillas: *Controles del chat > Parámetros avanzados > Reasoning Effort* y elige
-`low` o `none`.
+sencillas: botón *Controles del modelo* (junto al nombre del modelo) > *Controles >
+Parámetros Avanzados > Esfuerzo del Razonamiento* y escribe `low` o `none`.
 
 ## 3. Buscar en internet
 
-Viene activada: el botón *Integraciones* (el de los cuatro puntos, junto al `+`) muestra
-*Búsqueda Web* encendida. Si la pregunta necesita datos actuales, el modelo busca solo
+Viene activada: el menú `+` de la caja de texto muestra *Búsqueda Web* encendida. Si la pregunta necesita datos actuales, el modelo busca solo
 (con SearXNG, que consulta a la vez Bing, Google, Yahoo, Yep y DuckDuckGo), abre las páginas y cita las fuentes.
 Para forzarlo, pídelo: «Busca en la documentación de nan.builders qué modelos ofrece
 NaN y qué niveles de razonamiento admiten. Resúmelo en una tabla con las fuentes».
 
-![Integraciones: habilidades, búsqueda web e imagen](assets/manual/integraciones.png)
+![Menú + con habilidades, búsqueda web e imagen](assets/manual/integraciones.png)
 
 ![Búsqueda en la documentación de NaN](assets/manual/busqueda.png)
 
@@ -44,7 +44,7 @@ NaN y qué niveles de razonamiento admiten. Resúmelo en una tabla con las fuent
 
 **Generar una imagen:**
 
-1. Comprueba que *Imagen* está encendida en *Integraciones* (viene así de serie).
+1. Comprueba que *Imagen* está encendida en el menú `+` (viene así de serie).
 2. Pide la imagen describiendo lo que quieres, por ejemplo: «Genera una imagen de un
    cartel minimalista con el texto "NaN" en grandes letras blancas sobre fondo morado
    oscuro, estilo comunidad de desarrolladores».
@@ -121,11 +121,12 @@ Consejos:
 - **Usa `deepseek-v4-flash`** para estos encargos: en las pruebas fue bastante más
   rápido que `qwen3.8-flash` y no inventó datos.
 
-![Un Word creado con el terminal, en el panel Archivos](assets/manual/terminal.png)
+![Un Word creado con el terminal, abierto en su pestaña](assets/manual/terminal.png)
 
 ## 8. Descargar lo que crea
 
-Panel *Archivos* (a la derecha cuando el terminal está activo):
+El fichero creado se abre en una pestaña junto al chat, con su botón de descarga arriba a la
+derecha. Para ver todos: `+` de la barra de pestañas > *Archivos*.
 
 - **Un fichero:** menú «⋯» del fichero > *Descargar*.
 - **Una carpeta entera:** entra en ella y usa *Acciones* > *Descargar* (sale un ZIP).
@@ -134,10 +135,10 @@ Panel *Archivos* (a la derecha cuando el terminal está activo):
 
 ## 9. Consumo
 
-- **Por usuario y modelo:** *Administración > Analíticas*.
-- **Cuota de tu cuenta de NaN:** instala la herramienta `consumo_nan` (ver
-  [Consumo en el README](README.md#consumo)) y pregunta «¿cuánto me queda de cuota de
-  NaN este mes?».
+- **Por usuario y modelo:** *Ajustes > Analíticas*.
+- **Créditos de tu cuenta de NaN:** instala la herramienta `consumo_nan` (ver
+  [Consumo en el README](README.md#consumo)) y pregunta «¿cuántos créditos de NaN me
+  quedan?».
 
 ## 10. Para el administrador
 
@@ -149,10 +150,10 @@ Panel *Archivos* (a la derecha cuando el terminal está activo):
   contexto; permisos de herramientas («Acceso completo» / «Solicitar aprobación» en el
   menú de la caja de texto); subagentes (el modelo puede repartir un encargo en varios
   chats propios, que consumen llamadas extra a NaN); OCR de PDF escaneados. Todo se
-  cambia en *Administración > Ajustes* o con las variables del `.env`.
+  cambia en *Ajustes* o con las variables del `.env`.
 - **Logo:** con más de 50 usuarios, pon `NAN_LOGO=false` (la licencia de Open WebUI no
   permite cambiar su logo en ese caso).
 - **Varios usuarios:** el terminal solo lo usan los administradores salvo que des
-  permiso a un grupo (*Administración > Usuarios > Grupos*).
+  permiso a un grupo (*Ajustes > Grupos*).
 - **Instalaciones anteriores:** la configuración guardada en la base de datos manda
   sobre el `.env`. Ver [Configuración persistente](README.md#configuracion-persistente-importante).

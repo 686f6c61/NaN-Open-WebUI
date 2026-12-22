@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -193,7 +194,7 @@ class UpdaterTests(unittest.TestCase):
     def test_concurrent_base_update_does_not_create_stale_proposal(self):
         for filename in FILES[1:3]:
             path = self.repo / filename
-            path.write_text(path.read_text().replace("open-terminal:0.14.5", "open-terminal:0.99.0"))
+            path.write_text(re.sub(r"(ghcr\.io/open-webui/open-terminal:)[0-9.]+", r"\g<1>0.99.0", path.read_text()))
         self.git("add", *FILES[1:3])
         self.commit("concurrent upstream update")
         self.git("push", "-q", str(self.remote), "main")

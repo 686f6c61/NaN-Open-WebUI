@@ -95,7 +95,7 @@ services:
       - RAG_EXTERNAL_RERANKER_URL=${OPENAI_API_BASE_URL:-https://api.nan.builders/v1}/rerank
       - RAG_EXTERNAL_RERANKER_API_KEY=${NAN_API_KEY}
       - RAG_RERANKING_MODEL=rerank
-      # --- Imagenes: generacion y edicion con 'flux-2-klein' de NaN ---
+      # --- Imagenes: generar con 'qwen-image-2.1' y editar con 'flux-2-klein' ---
       - ENABLE_IMAGE_GENERATION=${ENABLE_IMAGE_GENERATION:-true}
       - ENABLE_IMAGE_PROMPT_GENERATION=${ENABLE_IMAGE_PROMPT_GENERATION:-false}
       - IMAGE_GENERATION_ENGINE=openai
@@ -119,8 +119,8 @@ services:
       # --- Tareas internas con un modelo rapido ---
       - ENABLE_AUTOCOMPLETE_GENERATION=true
       - TASK_MODEL_EXTERNAL=${TASK_MODEL_EXTERNAL:-qwen4-35b-a3b}
-      # Sin razonamiento en titulos, etiquetas y sugerencias: medido, 1,5-2,3 s y 12 tokens
-      # por titulo, frente a 3,5-6 s y ~160 tokens razonando.
+      # Sin razonamiento en titulos, etiquetas y sugerencias: medido, 4,7 s y 11 tokens
+      # por titulo con qwen4-35b-a3b, que no gasta creditos.
       - 'TASK_MODEL_PARAMS=${TASK_MODEL_PARAMS:-{"reasoning_effort":"none"}}'
       # Orden de los modelos en el selector.
       - 'MODEL_ORDER_LIST=${MODEL_ORDER_LIST:-["deepseek-v4-flash","glm5.3-flash","qwen3.8-flash","mimo-v2.6-flash","hy4-flash","qwen4-35b-a3b","gemma4"]}'

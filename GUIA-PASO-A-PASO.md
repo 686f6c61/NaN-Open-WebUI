@@ -43,8 +43,10 @@ Despues **cierra sesion y vuelve a entrar** (para que el cambio surta efecto).
 
 ## Paso 3 - Descargar esta carpeta
 
-Si te han pasado la carpeta **NaN OpenWebUI** (por ejemplo en un .zip), **descomprimela**
-en un sitio facil de encontrar (por ejemplo el Escritorio).
+1. Descarga el proyecto en este enlace:
+   **https://github.com/686f6c61/NaN-Open-WebUI/archive/refs/heads/main.zip**
+2. **Descomprimelo** en un sitio facil de encontrar (por ejemplo el Escritorio). Si te han
+   pasado la carpeta por otro lado, tambien vale.
 
 Deberias tener una carpeta con estos archivos dentro: `docker-compose.yml`,
 `.env.example`, `setup.sh`, `README.md`, etc.
@@ -160,8 +162,8 @@ Ya esta. Lo tienes funcionando.
   ```
   (Acuerdate, en Windows/Mac, de tener **Docker Desktop abierto**.)
 
-Cada vez que ejecutes `docker compose up -d`, Docker comprobara si hay una imagen nueva
-y la usara si existe. Tus chats y ajustes se conservan.
+Encenderla no la actualiza: la version va fijada en el `.env`. Para actualizar, sigue el
+apartado "Como actualizar" del [CHANGELOG](CHANGELOG.md), y haz antes una copia.
 
 Tus chats y tu cuenta se guardan; no se pierden al apagar.
 
@@ -217,4 +219,5 @@ Asi usas los propios modelos de NaN para montarte la herramienta de NaN.
   todo lo que necesitas cambiar esta en el `.env`.
 - **No** pongas tu clave dentro de un chat, un grupo o una captura de pantalla.
 
-Si te atascas, copia el mensaje de error exacto y pidelo en la comunidad de NaN.
+Si te atascas, mira la [solucion de problemas de la wiki](https://github.com/686f6c61/NaN-Open-WebUI/wiki/Soluci%C3%B3n-de-problemas) o copia
+el mensaje de error exacto y pidelo en la comunidad de NaN.

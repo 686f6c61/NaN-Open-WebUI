@@ -26,7 +26,7 @@ done
 cp "$src/favicon.png" /app/build/favicon.png
 
 # Foto de perfil de quien no tiene foto (NAN_AVATAR=true): el icono de NaN en lugar de
-# la silueta gris. Es la que queda al pulsar "Eliminar" en Ajustes > Cuenta.
+# la silueta gris. Es la que queda al pulsar "Eliminar" en Ajustes > Perfil.
 if [ "${NAN_AVATAR:-true}" = "true" ]; then
 	avatar=/app/nan-branding/logo/user.png
 else

@@ -10,6 +10,7 @@ Version actual: **v1.1.0**. Cambios: [CHANGELOG.md](CHANGELOG.md).
 
 | Documento | Para qué |
 | --- | --- |
+| **[Wiki](https://github.com/686f6c61/NaN-Open-WebUI/wiki)** | Toda la documentación por temas, con buscador e índice |
 | **[Manual de uso](MANUAL-DE-USO.md)** | Cómo usarlo todo: modelos, búsqueda, imágenes, documentos, voz, terminal y skills, descargas y consumo, con capturas |
 | [Guía paso a paso](GUIA-PASO-A-PASO.md) | Instalarlo sin saber nada de Docker (Windows, Mac y Linux) |
 | [Producción](PRODUCCION.md) | Servidor con dominio, HTTPS, Coolify y copias de seguridad |
@@ -101,7 +102,9 @@ docker compose up -d
 Abre **http://localhost:3000**. La **primera cuenta que crees sera la de administrador**.
 
 > Windows/Mac sin `./setup.sh`: copia `.env.example` a `.env`, pon tu `NAN_API_KEY` y
-> genera `WEBUI_SECRET_KEY` y `SEARXNG_SECRET` con `openssl rand -hex 32`. Luego
+> genera `WEBUI_SECRET_KEY`, `SEARXNG_SECRET` y `OPEN_TERMINAL_API_KEY` con
+> `openssl rand -hex 32`. La clave del terminal va también en la línea
+> `TERMINAL_SERVER_CONNECTIONS`, en lugar de `PON_AQUI_OPEN_TERMINAL_API_KEY`. Luego
 > `docker compose up -d`.
 
 ---
@@ -195,7 +198,9 @@ Para exponerlo en internet con HTTPS, backups y actualizaciones controladas, sig
 | `MODEL_ORDER_LIST` | No | deepseek, glm5.3, qwen3.8, mimo, hy4, qwen4, gemma4 | Orden de los modelos en el selector (JSON) |
 | `ENABLE_CONTEXT_COMPACTION` | No | `true` | Resume el historial antiguo al pasar de 80.000 tokens (con `CONTEXT_COMPACTION_MODEL=qwen4-35b-a3b`) |
 | `ENABLE_TOOL_PERMISSIONS` | No | `true` | «Acceso completo» / «Solicitar aprobación» para las herramientas en el chat |
-| `ENABLE_SUBAGENTS` | No | `true` | El modelo puede delegar en subagentes (`SUBAGENTS_*`: 4 a la vez, 30 iteraciones). NaN admite 7 peticiones simultáneas por key en el plan base |
+| `ENABLE_SUBAGENTS` | No | `true` | El modelo puede delegar en subagentes (`SUBAGENTS_*`: 4 a la vez, 30 iteraciones). NaN admite 7 peticiones simultáneas por key en el plan base, y 5 por modelo en algunos |
+| `COMPOSE_PROFILES` | No | `terminal` | Con `terminal` arranca Open Terminal; coméntala para apagarlo |
+| `OPEN_TERMINAL_API_KEY` | Con terminal | (se genera) | Clave de Open Terminal; la misma va en `TERMINAL_SERVER_CONNECTIONS` |
 | `PDF_EXTRACT_IMAGES` | No | `true` | OCR de las páginas de PDF que son solo imagen |
 | `RAG_TEMPLATE` | No | la de NaN | Plantilla para responder con documentos; vacía = `branding/rag-template.txt` |
 | `NAN_LOGO` | No | `true` | Logo de la comunidad NaN en favicon y barra lateral. **Con más de 50 usuarios, `false`** (licencia de Open WebUI) |
@@ -287,7 +292,8 @@ complementarias:
 muestra mensajes y tokens de entrada y salida por usuario y por modelo, con gráfica
 diaria. Funciona porque los modelos traen activada la capacidad `usage`
 (`DEFAULT_MODEL_METADATA`), que hace que Open WebUI pida a NaN el recuento de tokens; sin
-ella el panel marca 0 tokens. Solo cuenta lo que pasa por Open WebUI.
+ella el panel marca 0 tokens. Solo cuenta lo que pasa por Open WebUI, y el propio panel
+avisa de que el recuento es estimado.
 
 ![Analíticas de consumo por modelo y usuario](assets/analiticas.jpg)
 
@@ -297,7 +303,7 @@ Incluye todo el uso de tu cuenta, también fuera de Open WebUI. Si ya tenías la
 1.0.0, sustituye su código: comparaba con unas cuotas por modelo que NaN ya no publica.
 Para instalarla:
 
-1. *Espacio de trabajo > Herramientas > Importar desde enlace* y pega
+1. *Espacio de Trabajo > Herramientas > Importar desde Enlace* y pega
    `https://github.com/686f6c61/NaN-Open-WebUI/blob/main/herramientas/consumo_nan.py`.
    O bien *Crear* y pega el contenido de [`herramientas/consumo_nan.py`](herramientas/consumo_nan.py).
 2. En un chat: menú **+** > *Herramientas > Consumo de NaN* y pregunta, por ejemplo,
@@ -329,7 +335,8 @@ tus créditos. Medido con un proxy en Open WebUI 0.12.3, una pregunta de una lí
   herramientas largas solo por nombre: el modelo busca la que necesita y luego la usa.
   Probado con búsqueda web y generación de imágenes. Añade un paso (1-3 s) cuando se
   usa una herramienta y a veces el modelo escribe esa frase previa en inglés.
-- Si seleccionas Open Terminal se suman sus 14 herramientas (~10.000 caracteres).
+- Si seleccionas Open Terminal se suman sus herramientas: 17 en la versión 0.19.4 (con la 0.14.5 eran 14, unos
+  10.000 caracteres).
 - Al buscar en internet, cada página que el modelo abre entra entera en la
   conversación (se midió una de 79.585 caracteres). `WEB_FETCH_MAX_CONTENT_LENGTH` la
   recorta; por defecto no hay límite.
@@ -436,7 +443,8 @@ ejecutar código o generar documentos, webs, diagramas y vídeos con las skills.
 activado** (`COMPOSE_PROFILES=terminal` en el `.env`) y seleccionado en cada chat:
 `./setup.sh` genera su clave (`OPEN_TERMINAL_API_KEY`) y la copia en la línea de
 conexión (`TERMINAL_SERVER_CONNECTIONS`). Para apagarlo, comenta esas dos líneas del
-`.env` y `docker compose up -d`.
+`.env` y ejecuta `docker compose --profile terminal rm -sf open-terminal` (comentar la línea
+no detiene un contenedor que ya está en marcha; sus ficheros se conservan).
 
 > En una instalación que ya existía, la configuración persistente ignora
 > `TERMINAL_SERVER_CONNECTIONS`: añade la conexión en *Ajustes > Integraciones > Máquinas*
@@ -444,11 +452,10 @@ conexión (`TERMINAL_SERVER_CONNECTIONS`). Para apagarlo, comenta esas dos líne
 
 Ejemplo real: `Hazme un documento Word con un informe breve sobre las ventajas de la
 energia solar en Espana, con titulo, tres apartados y una tabla con datos de ejemplo.
-Guardalo como informe-solar.docx`. El modelo comprobó que tenía `python-docx`, generó el
-fichero, lo renderizó para revisarlo y corrigió un salto de página que separaba la
-tabla de su título:
+Guardalo como informe-solar.docx`. Con `qwen4-35b-a3b`, que no gasta créditos, tardó 75 segundos
+y el fichero se abrió en su propia pestaña:
 
-![Open Terminal generando un Word](assets/terminal-word.jpg)
+![Word creado con el terminal, abierto en una pestaña](assets/terminal-word.jpg)
 
 **Skills precargadas.** El terminal viene seleccionado de serie en todos los modelos y
 trae 39 skills listas, sin instalar ni activar nada: el modelo ve la lista y carga la que
@@ -504,9 +511,12 @@ puede limitar con `OPEN_TERMINAL_ALLOWED_DOMAINS`, que requiere añadir la capac
 - **La búsqueda web o un documento grande falla con `429 Too Many Requests` en
   `/v1/embeddings`** -> revisa que *Ajustes > Documentos* tenga el tamaño de
   lote de embeddings en 32 (instalaciones anteriores a v1.0.0 lo tienen en 1).
-- **`Concurrency limit reached: max 7 simultaneous requests per API key`** -> NaN limita
-  las peticiones simultáneas **por key, sumando todos los modelos** (7 en el plan base y 10
-  en premium). Espera a que termine alguna o baja `SUBAGENTS_MAX_CONCURRENT`.
+- **`Concurrency limit reached: max 7 simultaneous requests per API key`** o
+  **`<modelo> concurrency limit: max 5 simultaneous requests`** -> NaN aplica dos límites a
+  la vez: 7 peticiones simultáneas por key sumando todos los modelos (10 en premium) y 5 por
+  modelo en `qwen4-35b-a3b`, `gemma4`, `mimo-v2.6-flash` y `qwen3.6`. Cuenta también lo que
+  uses con esa key fuera de Open WebUI. Espera a que termine alguna, cambia de modelo o baja
+  `SUBAGENTS_MAX_CONCURRENT`.
 - **`402 You have used this period's credits`** -> se han agotado los créditos de NaN. Usa
   `qwen4-35b-a3b` o `gemma4`, que no gastan, o compra un pack en cloud.nan.builders.
 - **Un modelo da `401 ... does not have access to the requested model`** -> tu
